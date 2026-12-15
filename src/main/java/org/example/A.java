@@ -3,6 +3,8 @@ package org.example;
 public class A {
     int value;
 
+    public A() {}
+
     public A(int a) {
         this.value = a;
     }

@@ -1,5 +1,9 @@
 package org.example.concurrency.waitnotify;
 
+import java.math.BigDecimal;
+import java.util.*;
+import java.util.stream.Stream;
+
 public class Main {
     public static void main(String[] args) throws InterruptedException {
         MessageBox box = new MessageBox();

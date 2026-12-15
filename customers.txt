@@ -1,0 +1,5 @@
+NAME: Smith, John; EMAIL: john@gmail.com; PHONE: 555-123-4567
+NAME: Brown, Alice; EMAIL: alice@yahoo.com; PHONE: 555-987-6543
+NAME: Wilson, Bob; EMAIL: bob@gmail; PHONE: 555-111-2222
+NAME: Taylor, James; EMAIL: james@gmail.com; PHONE: 12345
+NAME: Davis, Emma; EMAIL: emma@gmail.com; PHONE: 555-444-3333
