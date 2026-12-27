@@ -1,9 +1,9 @@
 package org.example;
 
-import java.io.BufferedReader;
 import java.util.*;
 import java.util.function.Consumer;
-import java.util.function.Supplier;
+import java.util.function.Predicate;
+import java.util.stream.Stream;
 
 enum Operation {
     ADD {
@@ -103,6 +103,17 @@ public class Main {
         return Optional.empty();
     }
 
+    public static <T> void copyFirst(List<? extends T> source, List<? super T> target) {
+        if (source.isEmpty()) {
+            throw new IllegalStateException("The source must not be empty");
+        }
+
+        // I know this is not copying but let's just keep it like this for simplicity reasons
+        // I don't really have much time
+        T first = source.getFirst();
+        target.add(first);
+    }
+
     public static void main(String[] args) throws InterruptedException {
         Runnable a = task();
         Runnable b = task();
@@ -136,6 +147,16 @@ public class Main {
         immutableClass.getList().add("C++");
         System.out.println(immutableClass.getList());
         print(null);
+        Map<String, Integer> map = new HashMap<>();
+        map.put("A", null);
 
+        System.out.println(map.get("A"));
+        System.out.println(map.containsKey("A"));
+        System.out.println(map.getOrDefault("A", 10));
+        System.out.println(map.getOrDefault("B", 10));
+        System.out.println(-19 % 6);
+        System.out.println(Math.floorMod(-19, 6));
+        System.out.println(-19 / 6);
+        System.out.println(Math.floorDiv(-19, 6));
     }
 }
