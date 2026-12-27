@@ -178,4 +178,14 @@ class RegistrationServiceTest {
         assertEquals("CS201", service.getMostRequestedCourse().getCode(),
                 "Both rejected CS201 submissions count, even from the same student");
     }
+
+    @Test
+    void shouldPreventIndirectCircularPrerequisites() {
+        Course course = courses.findByCode("CS101");
+
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> course.addPrerequisite("CS301")
+        );
+    }
 }

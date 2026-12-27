@@ -36,6 +36,10 @@ public final class CourseRepository {
             if (code.equals(code2)) {
                 return true;
             }
+
+            if (isPrerequisite(code, code2)) {
+                return true;
+            }
         }
 
         return false;
