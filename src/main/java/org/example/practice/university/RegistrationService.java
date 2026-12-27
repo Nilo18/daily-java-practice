@@ -17,55 +17,44 @@ public class RegistrationService {
         this.courseRepository = courses;
     }
 
-    public boolean register(Student student, Course course) {
-        if (student == null || course == null) {
+    public boolean register(String studentId, String courseCode) {
+        if (studentId == null || courseCode == null) {
             throw new IllegalArgumentException("Neither student nor the course can not be null");
         }
 
-        if (!studentRepository.exists(student.getId())) {
-            throw new NoSuchElementException("Student with such an id was not found");
-        }
-
-        if (!courseRepository.exists(course.getCode())) {
-            throw new NoSuchElementException("The given course was not found in available courses");
-        }
+        Student existingStudent = studentRepository.findById(studentId);
+        Course existingCourse = courseRepository.findByCode(courseCode);
 
         boolean alreadyRegistered = false;
 
         for (Registration r : acceptedRegistrations) {
-            if (r.course().getCode().equals(course.getCode()) && r.student().getId().equals(student.getId())) {
+            if (r.course().getCode().equals(courseCode) && r.student().getId().equals(studentId)) {
                 alreadyRegistered = true;
                 break;
             }
         }
 
         if (alreadyRegistered) {
-            return reject(student, course, "The student has already been registered for this course");
+            return reject(existingStudent, existingCourse, "The student has already been registered for this course");
         }
 
-        if (!student.getPreviousCourses().containsAll(course.getPrerequisites())) {
-            return reject(student, course, "The student has not completed all the required prerequisites");
+        if (!existingStudent.getPreviousCourses().containsAll(existingCourse.getPrerequisites())) {
+            return reject(existingStudent, existingCourse, "The student has not completed all the required prerequisites");
         }
 
-        Course storedCourse = courseRepository.findByCode(course.getCode());
-        if (storedCourse.getRemainingCapacity() <= 0 || course.getRemainingCapacity() <= 0) {
-            return reject(student, course, "The specified course has reached its maximum capacity");
+        if (existingCourse.getRemainingCapacity() <= 0) {
+            return reject(existingStudent, existingCourse, "The specified course has reached its maximum capacity");
         }
 
-        // A detached student may have starting credits or predate a previous enrollment.
-        int storedCredits = studentRepository.getCredits(student.getId());
-        int newCredits = Math.max(storedCredits, student.getCredits()) + course.getCreditValue();
+        int newCredits = existingStudent.getCredits() + existingCourse.getCreditValue();
         if (newCredits > 30) {
-            return reject(student, course, "Accepting this registration would result in student's maximum credit capacity being exceeded");
+            return reject(existingStudent, existingCourse, "Accepting this registration would result in student's maximum credit capacity being exceeded");
         }
 
-        acceptedRegistrations.add(new Registration(student, course));
+        acceptedRegistrations.add(new Registration(existingStudent, existingCourse));
 
-        studentRepository.increaseCredits(student.getId(), newCredits - storedCredits);
-        courseRepository.increaseCurrentCapacity(course.getCode(), 1);
-
-        student.setCredits(newCredits);
-        course.setCurrentCapacity(storedCourse.getCurrentCapacity() + 1);
+        studentRepository.increaseCredits(existingStudent.getId(), existingCourse.getCreditValue());
+        courseRepository.increaseCurrentCapacity(existingCourse.getCode(), 1);
 
         return true;
     }

@@ -3,6 +3,7 @@ package org.example.practice.university;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.NoSuchElementException;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -14,41 +15,41 @@ class RegistrationServiceTest {
     private final Student anna = students.findByName("Anna");
     private final Student david = students.findByName("David");
     private final Student luka = students.findByName("Luka");
-    private final Course intro = new Course("CS101", "Introduction", 3, 6, Set.of());
-    private final Course java = new Course("CS201", "Java", 1, 6, Set.of("CS101"));
+    private final String intro = "CS101";
+    private final String java = "CS201";
 
-    private boolean submit(Student student, Course course) {
-        return assertDoesNotThrow(() -> service.register(student, course),
-                student.getName() + " requesting " + course.getCode()
+    private boolean submit(Student student, String courseCode) {
+        return assertDoesNotThrow(() -> service.register(student.getId(), courseCode),
+                student.getName() + " requesting " + courseCode
                         + " should receive a registration decision without an exception");
     }
 
-    private boolean matches(Registration request, Student student, Course course) {
+    private boolean matches(Registration request, Student student, String courseCode) {
         return request.student().getId().equals(student.getId())
-                && request.course().getCode().equals(course.getCode());
+                && request.course().getCode().equals(courseCode);
     }
 
-    private void assertRejected(Student student, Course course, String keyword) {
+    private void assertRejected(Student student, String courseCode, String keyword) {
         String reason = service.getRejectedRegistrations().stream()
-                .filter(rejection -> matches(rejection.registration(), student, course))
+                .filter(rejection -> matches(rejection.registration(), student, courseCode))
                 .map(RejectedRegistration::reason)
                 .findFirst().orElse("no rejection recorded");
         assertTrue(reason.toLowerCase().contains(keyword),
-                student.getName() + " / " + course.getCode() + " expected a rejection mentioning '"
+                student.getName() + " / " + courseCode + " expected a rejection mentioning '"
                         + keyword + "' but got '" + reason + "'");
     }
 
-    private void assertUnchangedAfterRejection(Student student, Course course, String keyword) {
-        int credits = student.getCredits();
-        int occupied = course.getCurrentCapacity();
-        int remaining = course.getRemainingCapacity();
-        String label = student.getName() + " / " + course.getCode() + " (" + keyword + ")";
-        assertFalse(submit(student, course), label + " should be rejected");
+    private void assertUnchangedAfterRejection(Student student, String courseCode, String keyword) {
+        int credits = students.getCredits(student.getId());
+        int occupied = courses.findByCode(courseCode).getCurrentCapacity();
+        int remaining = courses.findByCode(courseCode).getRemainingCapacity();
+        String label = student.getName() + " / " + courseCode + " (" + keyword + ")";
+        assertFalse(submit(student, courseCode), label + " should be rejected");
         assertAll(label,
-                () -> assertRejected(student, course, keyword),
-                () -> assertEquals(credits, student.getCredits(), "Rejection changed semester credits"),
-                () -> assertEquals(occupied, course.getCurrentCapacity(), "Rejection changed enrollment"),
-                () -> assertEquals(remaining, course.getRemainingCapacity(), "Rejection changed available seats"));
+                () -> assertRejected(student, courseCode, keyword),
+                () -> assertEquals(credits, students.getCredits(student.getId()), "Rejection changed semester credits"),
+                () -> assertEquals(occupied, courses.findByCode(courseCode).getCurrentCapacity(), "Rejection changed enrollment"),
+                () -> assertEquals(remaining, courses.findByCode(courseCode).getRemainingCapacity(), "Rejection changed available seats"));
     }
 
     @Test
@@ -65,12 +66,22 @@ class RegistrationServiceTest {
     }
 
     @Test
+    void unknownIdentifiersDoNotCreateRegistrations() {
+        assertThrows(NoSuchElementException.class, () -> service.register("unknown", intro),
+                "Unknown student IDs should fail at lookup");
+        assertThrows(NoSuchElementException.class, () -> service.register(luka.getId(), "CS999"),
+                "Unknown course codes should fail at lookup");
+        assertTrue(service.getAcceptedRegistrations().isEmpty(), "Invalid IDs cannot create enrollments");
+        assertTrue(service.getRejectedRegistrations().isEmpty(), "Lookup errors are not registration decisions");
+    }
+
+    @Test
     void firstRegistrationUsesOneSeatAndAwardsCredits() {
         assertTrue(submit(luka, intro), "CS101 is open to first-year students");
         assertAll("Luka enrolled in CS101",
-                () -> assertEquals(6, luka.getCredits(), "CS101 awards six credits"),
-                () -> assertEquals(1, intro.getCurrentCapacity(), "Only Luka is enrolled"),
-                () -> assertEquals(2, intro.getRemainingCapacity(), "Two of three seats should remain"),
+                () -> assertEquals(6, students.getCredits(luka.getId()), "CS101 awards six credits"),
+                () -> assertEquals(1, courses.findByCode(intro).getCurrentCapacity(), "Only Luka is enrolled"),
+                () -> assertEquals(2, courses.findByCode(intro).getRemainingCapacity(), "Two of three seats should remain"),
                 () -> assertTrue(service.getAcceptedRegistrations().stream().anyMatch(r -> matches(r, luka, intro)),
                         "Accepted report is missing Luka / CS101"));
     }
@@ -83,9 +94,8 @@ class RegistrationServiceTest {
     }
 
     @Test
-    void missingOneOfSeveralPrerequisitesLeavesTheSeatOpen() {
-        Course advanced = new Course("CS201", "Advanced Java", 1, 6, Set.of("CS101", "MATH101"));
-        assertUnchangedAfterRejection(anna, advanced, "prerequisite");
+    void missingPrerequisiteLeavesTheSeatOpen() {
+        assertUnchangedAfterRejection(luka, java, "prerequisite");
     }
 
     @Test
@@ -96,37 +106,36 @@ class RegistrationServiceTest {
 
     @Test
     void exactlyThirtyCreditsIsAllowed() {
-        anna.setCredits(24);
+        students.increaseCredits(anna.getId(), 24);
         assertTrue(submit(anna, java), "24 + 6 is exactly the semester limit");
-        assertEquals(30, anna.getCredits(), "Anna should finish with 30 credits");
+        assertEquals(30, students.getCredits(anna.getId()), "Anna should finish with 30 credits");
     }
 
     @Test
     void thirtyOneCreditsIsRejected() {
-        anna.setCredits(25);
+        students.increaseCredits(anna.getId(), 25);
         assertUnchangedAfterRejection(anna, java, "credit");
     }
 
     @Test
     void fullCourseRejectsEligibleStudentWithoutChangingCreditsOrSeats() {
         assertTrue(submit(anna, java), "Anna should fill the available CS201 seat");
-        assertEquals(0, java.getRemainingCapacity(), "CS201 should now be full");
+        assertEquals(0, courses.findByCode(java).getRemainingCapacity(), "CS201 should now be full");
         assertUnchangedAfterRejection(david, java, "capacity");
         assertUnchangedAfterRejection(luka, java, "prerequisite");
     }
 
     @Test
     void sameStudentCanRegisterForTwoEligibleCourses() {
-        Course elective = new Course("CS201", "Elective", 1, 6, Set.of());
-        assertTrue(submit(luka, intro), "Luka should get CS101");
-        assertTrue(submit(luka, elective), "This elective has no prerequisites");
-        assertEquals(12, luka.getCredits(), "Both six-credit courses should count");
-        assertEquals(2, service.getAcceptedRegistrations().size(), "Keep both registrations for Luka");
+        assertTrue(submit(anna, intro), "CS101 has no prerequisites");
+        assertTrue(submit(anna, java), "Anna completed CS101 before this semester");
+        assertEquals(12, students.getCredits(anna.getId()), "Both six-credit courses should count");
+        assertEquals(2, service.getAcceptedRegistrations().size(), "Keep both registrations for Anna");
     }
 
     @Test
     void multipleCoursesAppearInSemesterTotals() {
-        Course web = new Course("CS301", "Web Programming", 2, 9, Set.of("CS201"));
+        String web = "CS301";
         assertTrue(submit(anna, java), "Anna completed CS101");
         assertTrue(submit(luka, intro), "CS101 has no prerequisites");
         assertUnchangedAfterRejection(anna, web, "prerequisite");

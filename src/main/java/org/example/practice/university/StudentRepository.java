@@ -33,6 +33,14 @@ public final class StudentRepository {
                 .orElseThrow(() -> new java.util.NoSuchElementException("Unknown student " + name));
     }
 
+    Student findById(String id) {
+        return allStudents.stream()
+                .filter(item -> item.getId().equals(id))
+                .map(Student::new)
+                .findFirst()
+                .orElseThrow(() -> new java.util.NoSuchElementException("Unknown student " + id));
+    }
+
     public boolean exists(String id) {
         for (Student c : allStudents) {
             if (c.getId().equals(id)) {
