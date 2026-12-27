@@ -22,7 +22,7 @@ public class Student {
         this.name = name;
         this.academicYear = academicYear;
         this.credits = credits;
-        this.previousCourses = Set.copyOf(previousCourses);
+        this.previousCourses = new HashSet<>(previousCourses);
     }
 
     public Student(Student other) {
@@ -30,7 +30,7 @@ public class Student {
         this.name = other.name;
         this.academicYear = other.academicYear;
         this.credits = other.credits;
-        this.previousCourses = Set.copyOf(other.previousCourses);
+        this.previousCourses = new HashSet<>(other.previousCourses);
     }
 
     public boolean addCourse(String courseCode) {

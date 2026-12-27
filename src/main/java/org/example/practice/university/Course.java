@@ -15,7 +15,7 @@ public class Course {
         this.name = name;
         this.maximumCapacity = maximumCapacity;
         this.creditValue = creditValue;
-        this.prerequisites = Set.copyOf(prerequisites);
+        this.prerequisites = new HashSet<>(prerequisites);
     }
 
     public Course(Course course) {
@@ -24,7 +24,7 @@ public class Course {
         this.maximumCapacity = course.maximumCapacity;
         this.currentCapacity = course.currentCapacity;
         this.creditValue = course.creditValue;
-        this.prerequisites = Set.copyOf(course.prerequisites);
+        this.prerequisites = new HashSet<>(course.prerequisites);
     }
 
     public boolean addPrerequisite(String courseCode) {
