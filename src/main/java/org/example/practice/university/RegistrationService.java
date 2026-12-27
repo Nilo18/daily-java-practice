@@ -65,13 +65,7 @@ public class RegistrationService {
     }
 
     public Set<Registration> getAcceptedRegistrations() {
-        Set<Registration> copy = new HashSet<>();
-
-        for (Registration r : acceptedRegistrations) {
-            copy.add(new Registration(r.student(), r.course()));
-        }
-
-        return copy;
+        return Set.copyOf(acceptedRegistrations);
     }
 
     public List<RejectedRegistration> getRejectedRegistrations() {
